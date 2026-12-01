@@ -130,11 +130,15 @@ Não é necessária nenhuma variável adicional — usa as mesmas
 
 ## 5. Deploy do frontend (Vercel)
 
-O projecto é uma aplicação **Next.js 16 (App Router)**. A Vercel detecta o
-framework automaticamente; não há rewrites de SPA nem `index.html`.
+O projecto é uma aplicação **Next.js 16 (App Router)**. Não há rewrites de
+SPA nem `index.html`. O `vercel.json` declara o framework **Next.js** e força
+`buildCommand: npm run build` (que executa `next build`), para que um preset
+ou build command antigo de Vite no painel da Vercel não seja reutilizado.
 
 1. Importa o repositório na Vercel.
-2. Framework preset: **Next.js** (build `next build`, output `.next`).
+2. Framework preset: **Next.js** (build `npm run build`, output `.next`).
+   Se o projecto já tiver sido criado como Vite, o redeploy com o
+   `vercel.json` actualizado substitui o comando de build.
 3. Configura as variáveis de ambiente em **Settings → Environment Variables**:
 
    | Variável | Ambientes | Descrição |
