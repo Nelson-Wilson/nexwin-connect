@@ -36,6 +36,9 @@ dist-ssr/
 # TypeScript
 *.tsbuildinfo
 
+# Supabase CLI local state
+supabase/.temp/
+
 # Logs
 logs
 *.log

@@ -47,6 +47,7 @@ npx supabase db push
 - `0005_site_stats.sql` — contador de visitas da homepage
 - `0006_unique_business_per_owner.sql` — uma loja não apagada por proprietário
 - `0007_rls_hardening.sql` — leitura pública só de lojas activas, campos administrativos imutáveis
+- `0008_grants.sql` — permissões `anon`/`authenticated`/`service_role` para as tabelas e funções
 
 Depois de criar o utilizador de administração no Supabase Auth, associa-o ao catálogo legado:
 

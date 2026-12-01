@@ -59,6 +59,7 @@ ordem**:
 | `0005_site_stats.sql` | Contador de visitas da homepage |
 | `0006_unique_business_per_owner.sql` | Uma loja não apagada por proprietário |
 | `0007_rls_hardening.sql` | Leitura pública só de lojas activas; campos administrativos imutáveis |
+| `0008_grants.sql` | Permissões de tabela/função para `anon`, `authenticated` e `service_role` |
 
 ```bash
 # Opção A — Supabase CLI (recomendado)
@@ -264,7 +265,7 @@ configurado. Para testar autenticação e dados é obrigatório preencher
 
 ## 10. Checklist de produção
 
-- [ ] Projecto Supabase criado e migrações `0001`–`0007` aplicadas
+- [ ] Projecto Supabase criado e migrações `0001`–`0008` aplicadas
 - [ ] Utilizador admin criado e `owner_id` do catálogo legado associado
 - [ ] Redirect URLs de autenticação configurados (`/redefinir-senha`)
 - [ ] `.env.local` com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -288,5 +289,6 @@ configurado. Para testar autenticação e dados é obrigatório preencher
 | Loja pública devolve 404 | Slug inexistente, loja inactiva ou `deleted_at` preenchido | Verificar `businesses` no Supabase |
 | Imagens não carregam | Bucket/políticas de storage em falta | Aplicar `0002`–`0004` |
 | Link de recuperação cai no login | Redirect URL não autorizado no Supabase | Adicionar `/redefinir-senha` em Authentication → URL Configuration |
-| Sitemap sem lojas | Erro de rede/RLS na leitura pública | Confirmar `0007` e os logs do servidor |
+| `permission denied for table ...` | Faltam GRANTs para `anon`/`authenticated` | Aplicar `0008_grants.sql` |
+| Sitemap sem lojas | Erro de rede/RLS na leitura pública | Confirmar `0007`/`0008` e os logs do servidor |
 | 404 ao actualizar `/painel` | Deploy antigo de SPA | Confirmar que o build é Next.js e limpar cache de deployment |
