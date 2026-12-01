@@ -9,9 +9,9 @@
  */
 import { supabase, isSupabaseConfigured } from './client';
 import { LEGACY_BUSINESS_ID } from './tables';
+import { IS_PROD } from '../config/env';
 
 const BUCKET = 'product-images';
-const IS_PROD = import.meta.env.PROD;
 
 /**
  * Compresses an image client-side before uploading.
@@ -102,7 +102,7 @@ export const uploadProductImage = (
       // ── Dev fallback: base64 preview ──────────────────────────
       if (IS_PROD) {
         reject(new Error(
-          'Supabase não configurado. Adicione VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY ao .env.local'
+          'Supabase não configurado. Adicione NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY ao .env.local'
         ));
         return;
       }

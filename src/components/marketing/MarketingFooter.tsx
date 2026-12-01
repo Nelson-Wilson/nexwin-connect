@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, MessageCircle } from 'lucide-react';
 import { BrandMark } from './MarketingHeader';
 
@@ -72,7 +72,7 @@ export default function MarketingFooter() {
                 {column.links.map((link) => (
                   <li key={link.label}>
                     {link.href.startsWith('/') ? (
-                      <Link to={link.href} className="text-slate-400 hover:text-white text-sm transition-colors">
+                      <Link href={link.href} className="text-slate-400 hover:text-white text-sm transition-colors">
                         {link.label}
                       </Link>
                     ) : (

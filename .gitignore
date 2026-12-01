@@ -3,7 +3,13 @@ node_modules/
 .pnp
 .pnp.js
 
-# Build output
+# Next.js build output
+.next/
+out/
+.vercel/
+next-env.d.ts
+
+# Legacy build output
 dist/
 dist-ssr/
 *.local
@@ -14,6 +20,7 @@ dist-ssr/
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
 
 # Editor directories
 .vscode/*

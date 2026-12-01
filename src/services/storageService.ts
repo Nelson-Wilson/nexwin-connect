@@ -10,9 +10,9 @@
  */
 import { supabase, isSupabaseConfigured } from '../supabase/client';
 import { compressImage } from '../supabase/storage';
+import { IS_PROD } from '../config/env';
 
 const BUCKET = 'product-images';
-const IS_PROD = import.meta.env.PROD;
 
 export { isSupabaseConfigured };
 
@@ -65,7 +65,7 @@ export function uploadBusinessImage(
       }
 
       if (IS_PROD) {
-        reject(new Error('Supabase não configurado. Adicione VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY ao .env.local'));
+        reject(new Error('Supabase não configurado. Adicione NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY ao .env.local'));
         return;
       }
 

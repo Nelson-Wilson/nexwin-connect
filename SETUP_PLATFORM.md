@@ -1,31 +1,64 @@
-# 🚀 Guia de Deploy — Plataforma SaaS
+# 🚀 Guia de Deploy — NexWin Connect
 
-Este guia cobre a configuração de infraestrutura da plataforma, já migrada de
-Firebase + Cloudinary para **Supabase** (Auth + Postgres + Storage).
+Este guia cobre a configuração de infraestrutura da plataforma: **Supabase**
+(Auth + Postgres + Storage), deploy do frontend **Next.js** na Vercel, SEO,
+PWA e verificação pós-deploy.
+
+Para uma visão geral do projecto e comandos do dia-a-dia, consulta o
+[`README.md`](./README.md).
 
 ---
 
-## 1. Criar o projeto Supabase
+## 0. Pré-requisitos
 
-1. Cria uma conta grátis em [supabase.com](https://supabase.com)
-2. Cria um novo projeto (escolhe uma região próxima dos teus utilizadores)
-3. **Project Settings → API** → copia o **Project URL** e a **anon public key**
-4. Preenche no `.env.local` / Vercel:
-   ```
-   VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=a-tua-anon-key
+- Node.js **>= 20.9**
+- Conta em [supabase.com](https://supabase.com)
+- Conta na [Vercel](https://vercel.com) (ou outro host compatível com Next.js)
+- Repositório ligado ao GitHub
+
+```bash
+npm install
+copy .env.example .env.local   # Windows; usa `cp` em macOS/Linux
+```
+
+---
+
+## 1. Criar o projecto Supabase
+
+1. Cria um novo projecto no Supabase (escolhe a região mais próxima dos
+   utilizadores, por exemplo `eu-west-1` ou `af-south-1`).
+2. **Project Settings → API** → copia o **Project URL** e a **anon public key**.
+3. Preenche o `.env.local` (e, mais tarde, as variáveis da Vercel):
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=a-tua-anon-key
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
    ```
 
-Sem isto configurado, a app corre em modo de desenvolvimento com um simulador
-local (dados em memória) — não falha silenciosamente, mas nada é persistido.
+> Só variáveis `NEXT_PUBLIC_*` são expostas ao browser. A chave `service_role`
+> **nunca** deve ser usada no frontend nem adicionada a estas variáveis.
+
+Sem Supabase configurado, o catálogo legado (`/catalogo`) corre com dados em
+memória apenas em desenvolvimento. Login, onboarding, painel e lojas
+multi-tenant precisam de Supabase.
 
 ---
 
 ## 2. Aplicar o schema e as políticas de segurança (RLS)
 
-Todo o schema (tabelas do catálogo legado + tabelas da plataforma SaaS,
-unificadas num único modelo relacionado por `business_id`) e as políticas
-de Row Level Security estão em `supabase/migrations/`:
+As migrações estão em `supabase/migrations/` e devem ser aplicadas **por
+ordem**:
+
+| Migração | Conteúdo |
+| --- | --- |
+| `0001_schema.sql` | Schema completo (catálogo legado + SaaS), RLS inicial e seed |
+| `0002_storage.sql` | Bucket `product-images` e políticas de storage |
+| `0003_fix_storage_policy.sql` | Correção das políticas de storage |
+| `0004_simplify_storage_policy.sql` | Simplificação das políticas de storage |
+| `0005_site_stats.sql` | Contador de visitas da homepage |
+| `0006_unique_business_per_owner.sql` | Uma loja não apagada por proprietário |
+| `0007_rls_hardening.sql` | Leitura pública só de lojas activas; campos administrativos imutáveis |
 
 ```bash
 # Opção A — Supabase CLI (recomendado)
@@ -33,151 +66,227 @@ npx supabase login
 npx supabase link --project-ref o-teu-project-ref
 npx supabase db push
 
-# Opção B — colar manualmente no SQL Editor do Dashboard
-# (por esta ordem: 0001_schema.sql, depois 0002_storage.sql)
+# Opção B — colar manualmente no SQL Editor do Dashboard, pela ordem acima
 ```
 
-⚠️ **Passo manual obrigatório após aplicar `0001_schema.sql`:** o catálogo
-legado ("Malambe & Moda") é criado pelo seed como um `business` com
-`owner_id = null`, porque o utilizador de administração ainda não existe no
-Supabase Auth nesse momento. Sem este passo, a política de RLS de escrita
-nunca vai autorizar updates/inserts nas tabelas do catálogo:
+> `0006` cria um índice único por `owner_id` para lojas não apagadas. Se a
+> base de dados já tiver lojas duplicadas para o mesmo proprietário, arquiva
+> ou apaga as duplicadas antes de aplicar essa migração; caso contrário o
+> índice falha.
+
+### Passo manual obrigatório após `0001_schema.sql`
+
+O catálogo legado ("Malambe & Moda") é criado pelo seed com `owner_id = null`,
+porque o utilizador de administração ainda não existe no Supabase Auth nesse
+momento. Sem este passo, a RLS de escrita não autoriza updates/inserts nas
+tabelas do catálogo:
 
 1. **Supabase Dashboard → Authentication → Users → Add user** — cria o
-   utilizador que vais usar para entrar no painel de admin (email + senha)
-2. Copia o **UID** desse utilizador
+   utilizador de administração (email + senha).
+2. Copia o **UID** desse utilizador.
 3. No SQL Editor, corre:
+
    ```sql
    update public.businesses
    set owner_id = '<uid-copiado-no-passo-2>'
    where id = '11111111-1111-1111-1111-111111111111';
    ```
 
-Nenhum índice composto adicional é necessário além dos já incluídos nas
-migrations — todas as queries da plataforma filtram por `business_id`.
+---
+
+## 3. Autenticação e recuperação de senha
+
+Em **Authentication → URL Configuration**:
+
+- **Site URL:** o domínio de produção, por exemplo `https://nexwinconnect.com`
+- **Redirect URLs:** adiciona os destinos usados no fluxo de recuperação de
+  senha:
+  - `https://nexwinconnect.com/redefinir-senha`
+  - `http://localhost:3000/redefinir-senha` (desenvolvimento)
+
+O pedido de recuperação é enviado com
+`redirectTo = ${window.location.origin}/redefinir-senha`; a página
+`/redefinir-senha` trata da sessão de recuperação e chama
+`authService.updatePassword`. Sem os redirect URLs configurados, o link do
+email cai na Site URL e o utilizador não consegue concluir o fluxo.
 
 ---
 
-## 3. Storage (upload de imagens)
+## 4. Storage (upload de imagens)
 
 O upload de imagens (logo, banners, produtos, categorias, depoimentos) usa o
-**Supabase Storage**, bucket `product-images` — substitui o Cloudinary usado
-anteriormente. O bucket e as políticas de acesso já são criados pela migration
-`0002_storage.sql`:
+**Supabase Storage**, bucket `product-images`. O bucket e as políticas são
+criados pelas migrações `0002`–`0004`:
 
-- Leitura pública (qualquer imagem do bucket é acessível por URL)
-- Escrita apenas por utilizadores autenticados donos do respetivo negócio
+- Leitura pública das imagens por URL
+- Escrita apenas por utilizadores autenticados donos do respectivo negócio
+- Caminho dos ficheiros: `stores/{ownerId}/{businessId}/...`
 
-Não há nenhuma variável de ambiente adicional para o storage — usa as mesmas
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` do passo 1.
-
----
-
-## 4. Deploy do frontend (Vercel)
-
-Sem alterações — `vercel --prod` ou ligação ao GitHub. O `vercel.json`
-existente trata do essencial para uma SPA multi-rota:
-
-- Reescreve todos os caminhos para `index.html` (sem isto, `/painel` ou
-  `/loja/bianca` dariam 404 ao atualizar a página)
-- Cabeçalhos de segurança (`X-Frame-Options`, `nosniff`, etc.)
-- Cache imutável para `/assets` e `/icons`
-
-Lembra-te de configurar `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (e
-`VITE_APP_URL`) nas variáveis de ambiente do projeto na Vercel.
+Não é necessária nenhuma variável adicional — usa as mesmas
+`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` do passo 1.
 
 ---
 
-## 5. PWA por inquilino
+## 5. Deploy do frontend (Vercel)
 
-Cada loja (`/loja/{slug}`) troca dinamicamente o `<link rel="manifest">` por
-um manifesto gerado na hora (nome, logo, cor do tema, `start_url` a apontar
-para essa loja específica) — implementado em `useStoreManifest`. Cada loja
-pode ser instalada como a sua própria app, sem precisares de gerar manifestos
-no servidor.
+O projecto é uma aplicação **Next.js 16 (App Router)**. A Vercel detecta o
+framework automaticamente; não há rewrites de SPA nem `index.html`.
 
-O botão "Instalar" aparece automaticamente no cabeçalho da loja quando o
-browser suporta a instalação (Chrome/Edge/Android). No Safari/iOS, "Adicionar
-ao ecrã principal" a partir do menu de partilha já funciona graças ao
-manifesto e aos ícones.
+1. Importa o repositório na Vercel.
+2. Framework preset: **Next.js** (build `next build`, output `.next`).
+3. Configura as variáveis de ambiente em **Settings → Environment Variables**:
 
-O service worker (`public/sw.js`) cobre a app toda (cache-first para assets,
-network-first para navegação).
+   | Variável | Ambientes | Descrição |
+   | --- | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Production, Preview, Development | URL do projecto Supabase |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production, Preview, Development | Chave anon pública |
+   | `NEXT_PUBLIC_SITE_URL` | Production | Domínio canónico, sem barra final |
+
+4. Faz deploy. O `vercel.json` apenas declara o framework; os headers de
+   segurança e a configuração de imagens estão em `next.config.ts`.
+
+> `NEXT_PUBLIC_*` é incorporado no bundle em build time. Depois de alterar
+> qualquer uma destas variáveis, é necessário **redeploy**.
+
+### Headers e imagens
+
+`next.config.ts` aplica:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy` restritiva
+- `Strict-Transport-Security` (HSTS)
+- `images.remotePatterns` para `images.unsplash.com` e `**.supabase.co`
 
 ---
 
 ## 6. SEO
 
-**Automatizado**, por loja, via `useStoreMeta`:
-- `<title>` e Open Graph (`og:title`, `og:description`, `og:image`)
-- `<link rel="canonical">`
-- JSON-LD (`schema.org/Store`) com nome, morada, telefone
+O SEO é gerado pelo próprio Next.js, sem funções serverless à parte:
 
-`api/sitemap.xml.ts` é uma função serverless da Vercel que consulta as lojas
-com `status: 'active'` no Supabase e gera o XML no próprio pedido, juntando as
-URLs estáticas do sitemap original. Usa o mesmo par `VITE_SUPABASE_URL` /
-`VITE_SUPABASE_ANON_KEY` do frontend (a tabela `businesses` já tem uma
-política RLS de leitura pública, por isso não precisa de uma chave de
-serviço à parte).
+- **Metadata global** em `src/app/layout.tsx` (title template, Open Graph,
+  Twitter, ícones, manifest, canonical).
+- **Metadados por loja** em `src/app/loja/[slug]/page.tsx`:
+  `<title>`, descrição, Open Graph, Twitter, canonical e JSON-LD
+  (`schema.org/Store`) com nome, imagem, telefone e morada.
+- **Sitemap** em `src/app/sitemap.ts`: homepage, `/catalogo` e todas as lojas
+  activas, com `revalidate = 3600`. Se o Supabase falhar, cai para as URLs
+  estáticas e regista o erro.
+- **Robots** em `src/app/robots.ts`: permite o público e bloqueia `/painel`,
+  páginas de autenticação, `/onboarding` e `/api/`.
+- Páginas privadas usam `robots: noindex` e redireccionam para
+  `/login?next=...`.
 
-**Resiliência:** se o Supabase falhar por qualquer razão, a função não
-rebenta — cai para as URLs estáticas e regista o erro (`api/sitemap.xml.test.ts`
-cobre este caminho). Depois do deploy, confirma o caminho com dados reais:
+Define `NEXT_PUBLIC_SITE_URL` com o domínio real antes do deploy. É usado no
+canonical, sitemap, robots, manifest e links absolutos das lojas.
+
+Depois do deploy, confirma:
+
 ```bash
-curl https://o-teu-dominio.vercel.app/sitemap.xml
+curl https://o-teu-dominio.com/sitemap.xml
+curl https://o-teu-dominio.com/robots.txt
+curl https://o-teu-dominio.com/manifest.webmanifest
 ```
 
 ---
 
-## 7. Segurança de dados — Row Level Security (Postgres)
+## 7. PWA
 
-As políticas RLS substituem o antigo `firestore.rules`/`storage.rules` e
-estão definidas em `supabase/migrations/0001_schema.sql` (tabelas) e
-`0002_storage.sql` (bucket de imagens):
+- **Manifest da plataforma:** `src/app/manifest.ts` → `/manifest.webmanifest`
+- **Manifest por loja:** route handler em
+  `src/app/loja/[slug]/manifest/route.ts`, servido em
+  `/loja/{slug}/manifest`. Usa nome, descrição, cor do tema e logo da loja,
+  com `start_url` e `scope` limitados a essa loja.
+- Os metadados da página da loja apontam para esse manifest, permitindo
+  instalar cada loja como app própria.
+- **Service worker:** `public/sw.js`
+  - Network-first para navegação, com fallback para `/`
+  - Cache-first apenas para assets estáticos (`/_next/static/`, ícones,
+    imagens e fontes)
+  - Nunca intercepta Supabase, pedidos cross-origin, `/api/` nem páginas
+    privadas
+  - Limpa caches antigas na activação
 
-- Catálogo legado (`products`, `banners`, `testimonials`, `promotions`,
-  `legacy_categories`, `legacy_settings`): leitura pública, escrita só para
-  utilizadores autenticados
-- Plataforma SaaS (`businesses`, `store_products`, `store_categories`,
-  `store_banners`, `store_testimonials`, `store_promotions`): leitura
-  pública (para a loja pública `/loja/:slug`), escrita restrita ao dono do
-  respetivo `business_id`
-- `platform_users`: cada utilizador só lê/escreve o seu próprio perfil
-
-Para verificar as políticas com dados reais, o mais fiável é testá-las
-diretamente no SQL Editor do Supabase (`set role authenticated; set
-request.jwt.claim.sub = '...';`) ou com um projeto de staging — este
-ambiente de desenvolvimento não tem acesso de rede a um Supabase real para
-correr esse tipo de teste de integração.
+O botão "Instalar" aparece no cabeçalho da loja quando o browser suporta
+instalação. Em iOS/Safari, usa "Adicionar ao ecrã principal".
 
 ---
 
-## 8. Testes automatizados
+## 8. Segurança de dados — Row Level Security
+
+As políticas RLS estão definidas em `supabase/migrations/0001_schema.sql` e
+endurecidas em `0007_rls_hardening.sql`. O schema é **unificado**: o catálogo
+legado é apenas mais uma linha em `businesses`, e todas as tabelas de conteúdo
+são filtradas por `business_id`.
+
+- **`businesses`:** leitura pública apenas de lojas com `status = 'active'` e
+  `deleted_at is null`; o dono continua a ler a própria loja em
+  onboarding/suspensa.
+- **Conteúdo** (`categories`, `products`, `promotions`, `testimonials`,
+  `banners`, `settings`): leitura pública apenas quando a loja está activa;
+  escrita restrita ao dono do `business_id`.
+- **`users`:** cada utilizador só lê/escreve o próprio perfil.
+- Campos administrativos (`businesses.owner_id`, `businesses.plan`,
+  `users.business_id`, `users.role`, `users.id`) não podem ser alterados pelo
+  cliente.
+
+Para validar com dados reais, usa o SQL Editor do Supabase
+(`set role authenticated; set request.jwt.claim.sub = '...';`) ou um projecto
+de staging. O ambiente local sem credenciais não corre testes de integração
+contra um Supabase real.
+
+---
+
+## 9. Verificação local antes do deploy
 
 ```bash
-npm test          # corre a suite uma vez
-npm run test:watch  # modo watch, durante o desenvolvimento
+npm run typecheck   # tsc --noEmit
+npm test            # 34 testes (Vitest)
+npm run build       # build de produção Next.js
+npm start           # servir o build localmente
 ```
 
-30 testes cobrindo lógica pura e o endpoint do sitemap:
+A suite cobre:
+
 - `slugify` — acentos, maiúsculas, caracteres especiais, espaços duplicados
-- `filterAndSortProducts` — filtro por categoria, preço, pesquisa, e cada modo de ordenação
-- Integridade dos dados — todo `BusinessType` tem etiqueta, todo `ThemeColor` tem cor válida
-- `getCategoryIcon` — resolve ícones conhecidos e cai para o ícone padrão
-- Um teste de componente (`PageHeader`) com `@testing-library/react`
-- `api/sitemap.xml.ts` — caminho de resiliência (fallback quando o Supabase está inacessível)
+- `filterAndSortProducts` — filtro por categoria, preço, pesquisa e ordenação
+- Integridade dos modelos — `BusinessType`, `ThemeColor` e ícones
+- `buildSitemapEntries` — URLs base, lojas activas e ausência de duplicados
+- `toSafeHttpUrl` — links de banners aceites apenas com `http(s)` válido
+- Componente `PageHeader` com `@testing-library/react`
+
+O build funciona sem variáveis de ambiente, mas avisa que o Supabase não está
+configurado. Para testar autenticação e dados é obrigatório preencher
+`.env.local`.
 
 ---
 
-## ✅ Checklist
+## 10. Checklist de produção
 
-- [x] `vercel.json` — rewrites SPA + headers
-- [x] `.env.local` com `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`
-- [x] `supabase/migrations/0001_schema.sql` + `0002_storage.sql` aplicadas ao projeto
-- [x] `robots.txt` atualizado (rotas privadas desautorizadas)
-- [x] Manifesto PWA dinâmico por loja + botão de instalação
-- [x] Meta tags, canonical e JSON-LD por loja
-- [x] Sitemap dinâmico (`api/sitemap.xml.ts`) migrado para Supabase — caminho de resiliência testado, caminho com dados reais por confirmar em produção
-- [x] 30 testes automatizados, `npm test` a passar
-- [x] `tsc --noEmit` e `vite build` sem erros
-- [ ] Confirmar em produção (com projeto Supabase real): login/signup, CRUD do painel, upload de imagens, loja pública por slug
+- [ ] Projecto Supabase criado e migrações `0001`–`0007` aplicadas
+- [ ] Utilizador admin criado e `owner_id` do catálogo legado associado
+- [ ] Redirect URLs de autenticação configurados (`/redefinir-senha`)
+- [ ] `.env.local` com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- [ ] `NEXT_PUBLIC_SITE_URL` definido com o domínio real na Vercel
+- [ ] Deploy Next.js concluído (sem rewrites de SPA)
+- [ ] `/sitemap.xml`, `/robots.txt` e `/manifest.webmanifest` a responder
+- [ ] Loja real em `/loja/<slug>` com metadados e JSON-LD correctos
+- [ ] Manifest por loja em `/loja/<slug>/manifest`
+- [ ] Login, registo, recuperação de senha e onboarding testados
+- [ ] CRUD do painel (produtos, categorias, banners, promoções, depoimentos)
+      e upload de imagens testados
+- [ ] `npm run typecheck`, `npm test` e `npm run build` sem erros
+
+---
+
+## 11. Resolução de problemas
+
+| Sintoma | Causa provável | Correção |
+| --- | --- | --- |
+| `Supabase não configurado` | Falta `.env.local` ou variáveis na Vercel | Preencher e reiniciar/redeploy |
+| Loja pública devolve 404 | Slug inexistente, loja inactiva ou `deleted_at` preenchido | Verificar `businesses` no Supabase |
+| Imagens não carregam | Bucket/políticas de storage em falta | Aplicar `0002`–`0004` |
+| Link de recuperação cai no login | Redirect URL não autorizado no Supabase | Adicionar `/redefinir-senha` em Authentication → URL Configuration |
+| Sitemap sem lojas | Erro de rede/RLS na leitura pública | Confirmar `0007` e os logs do servidor |
+| 404 ao actualizar `/painel` | Deploy antigo de SPA | Confirmar que o build é Next.js e limpar cache de deployment |

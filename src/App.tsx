@@ -1,6 +1,9 @@
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { Product, Promotion, Testimonial, Banner } from './types';
-import { firestoreService } from './supabase/database';
+import { legacyCatalogService } from './supabase/database';
 import { subscribeToAuthChanges, isSupabaseConfigured } from './supabase/auth';
 
 // AOS import for Animate on Scroll
@@ -43,10 +46,10 @@ export default function App() {
   const refreshData = useCallback(async () => {
     try {
       const [prods, promos, tests, bannes] = await Promise.all([
-        firestoreService.getProducts(),
-        firestoreService.getPromotions(),
-        firestoreService.getTestimonials(),
-        firestoreService.getBanners(),
+        legacyCatalogService.getProducts(),
+        legacyCatalogService.getPromotions(),
+        legacyCatalogService.getTestimonials(),
+        legacyCatalogService.getBanners(),
       ]);
       setProducts(prods);
       setPromotions(promos);
@@ -81,7 +84,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     const prodId = params.get('prod');
     if (prodId) {
-      firestoreService.getProducts().then((allProds) => {
+      legacyCatalogService.getProducts().then((allProds) => {
         const match = allProds.find(p => p.id === prodId);
         if (match) {
           setSelectedProduct(match);
@@ -212,7 +215,7 @@ export default function App() {
         className="fixed bottom-6 right-6 z-40 bg-emerald-600 hover:bg-emerald-500 text-white p-3.5 rounded-full shadow-2xl hover:scale-110 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-emerald-500/30 group"
         title="Falar no WhatsApp"
       >
-        <i className="fa-brands fa-whatsapp text-2xl" />
+        <MessageCircle size={24} />
         <span className="max-w-0 overflow-hidden group-hover:max-w-xs group-hover:ml-2 transition-all duration-300 text-xs font-bold uppercase tracking-wider block">
           WhatsApp
         </span>

@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -13,7 +15,7 @@ const NAV_LINKS = [
 
 export function BrandMark({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5 group">
+    <Link href="/" className="flex items-center gap-2.5 group">
       <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center font-display font-extrabold text-white text-sm shadow-md shadow-blue-600/25 group-hover:scale-105 transition-transform">
         NX
       </span>
@@ -63,11 +65,11 @@ export default function MarketingHeader() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-3">
-          <Link to={dashboardHref} className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition-colors px-4 py-2">
+          <Link href={dashboardHref} className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition-colors px-4 py-2">
             {!loading && user ? 'Ir para o Painel' : 'Entrar'}
           </Link>
           <Link
-            to="/registar"
+            href="/registar"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-xl shadow-md shadow-blue-600/25 transition-all active:scale-[0.98]"
           >
             Criar minha loja
@@ -101,14 +103,14 @@ export default function MarketingHeader() {
             ))}
             <div className="flex flex-col gap-3 mt-4">
               <Link
-                to={dashboardHref}
+                href={dashboardHref}
                 onClick={() => setIsMobileOpen(false)}
                 className="text-center text-sm font-semibold text-slate-800 border border-slate-200 rounded-xl py-3"
               >
                 {!loading && user ? 'Ir para o Painel' : 'Entrar'}
               </Link>
               <Link
-                to="/registar"
+                href="/registar"
                 onClick={() => setIsMobileOpen(false)}
                 className="text-center text-sm font-semibold text-white bg-blue-600 rounded-xl py-3"
               >

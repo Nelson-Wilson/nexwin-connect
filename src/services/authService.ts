@@ -2,7 +2,7 @@
  * Platform authentication service (Supabase Auth).
  *
  * This is separate from `src/supabase/auth.ts`, which powers the legacy
- * single-admin login for the existing catalogue and must stay untouched.
+ * catalogue admin login. Both use the same Supabase Auth project.
  */
 import type { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../supabase/client';
@@ -10,7 +10,7 @@ import { supabase, isSupabaseConfigured } from '../supabase/client';
 function assertConfigured() {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error(
-      'Supabase não está configurado. Verifique as variáveis VITE_SUPABASE_* no .env.local.'
+      'Supabase não está configurado. Verifique as variáveis NEXT_PUBLIC_SUPABASE_* no .env.local.'
     );
   }
 }
@@ -77,7 +77,16 @@ export const authService = {
 
   async sendPasswordReset(email: string): Promise<void> {
     assertConfigured();
-    const { error } = await supabase!.auth.resetPasswordForEmail(email);
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/redefinir-senha` : undefined;
+    const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw friendlyAuthError(error);
+  },
+
+  /** Completes the recovery flow once the user lands on /redefinir-senha. */
+  async updatePassword(password: string): Promise<void> {
+    assertConfigured();
+    const { error } = await supabase!.auth.updateUser({ password });
     if (error) throw friendlyAuthError(error);
   },
 

@@ -10,7 +10,7 @@ interface StatDefinition {
 }
 
 const STAT_DEFINITIONS: StatDefinition[] = [
-  { key: 'businesses', icon: Store, label: 'Lojas Criadas' },
+  { key: 'businesses', icon: Store, label: 'Lojas Activas' },
   { key: 'products', icon: Package, label: 'Produtos Publicados' },
   { key: 'pageViews', icon: Eye, label: 'Visualizações da Página' },
 ];

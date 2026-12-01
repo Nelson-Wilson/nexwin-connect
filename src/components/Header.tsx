@@ -26,7 +26,7 @@ export default function Header({
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [email, setEmail] = useState('admin@malambe.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [localSearch, setLocalSearch] = useState(searchValue);
@@ -338,7 +338,7 @@ export default function Header({
                 </label>
                 <input
                   type="email"
-                  placeholder="admin@malambe.com"
+                  placeholder="O seu email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-[#0F172A] border border-white/10 text-slate-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
@@ -374,11 +374,6 @@ export default function Header({
                 Confirmar Login
               </button>
 
-              <div className="text-center mt-3">
-                <span className="text-[10px] text-slate-500">
-                  Modo de simulação: <code className="bg-slate-950 px-1.5 py-0.5 rounded text-blue-400">admin@malambe.com</code> + <code className="bg-slate-950 px-1.5 py-0.5 rounded text-blue-400">admin123</code>
-                </span>
-              </div>
             </form>
           </div>
         </div>

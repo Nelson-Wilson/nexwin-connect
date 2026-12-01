@@ -2,16 +2,16 @@
  * Marketing-related entities belonging to a business (tenant): banners,
  * testimonials and promotions. Each collection is scoped by `businessId`.
  *
- * Supabase tables: `store_banners`, `store_testimonials`, `store_promotions`.
+ * Supabase tables: `banners`, `testimonials`, `promotions`.
  */
 
 export interface StoreBanner {
   id: string;
   businessId: string;
   title: string;
-  subtitle?: string;
+  subtitle?: string | null;
   image: string;
-  link?: string;
+  link?: string | null;
   active: boolean;
   order: number;
   createdAt: string;
@@ -21,10 +21,10 @@ export interface StoreTestimonial {
   id: string;
   businessId: string;
   name: string;
-  role?: string;
+  role?: string | null;
   comment: string;
   rating: number;
-  photo?: string;
+  photo?: string | null;
   createdAt: string;
 }
 
@@ -35,7 +35,7 @@ export interface StorePromotion {
   discount: string;
   description: string;
   bannerImage: string;
-  code?: string;
+  code?: string | null;
   active: boolean;
   createdAt: string;
 }

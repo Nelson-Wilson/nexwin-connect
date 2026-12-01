@@ -1,5 +1,7 @@
+'use client';
+
 import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Check, Clock, Sparkles } from 'lucide-react';
 import SectionIntro from './SectionIntro';
 
@@ -16,7 +18,7 @@ export default function PricingSection() {
   return (
     <section id="precos" className="py-20 sm:py-28 bg-white">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionIntro eyebrow="Plano" title="Simples e transparente" description="Sem cartão de crédito para começar. Sem letras pequenas." />
+        <SectionIntro eyebrow="Plano" title="Simples e transparente" description="Sem cartão de crédito. Sem cobranças automáticas." />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -29,7 +31,7 @@ export default function PricingSection() {
             <div className="flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full px-3 py-1">
                 <Clock className="w-3.5 h-3.5" />
-                7 dias grátis
+                Fase beta
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-violet-600 rounded-full px-3 py-1">
                 <Sparkles className="w-3 h-3" />
@@ -37,14 +39,14 @@ export default function PricingSection() {
               </span>
             </div>
 
-            <h3 className="font-display font-extrabold text-slate-900 text-xl mt-5">Comece hoje, sem custos</h3>
+            <h3 className="font-display font-extrabold text-slate-900 text-xl mt-5">Grátis durante a beta</h3>
             <p className="text-slate-500 text-sm mt-1.5 leading-relaxed">
-              Experimente a plataforma completa durante uma semana. Depois disso, a sua loja continua por uma mensalidade única.
+              Use a plataforma completa sem custos enquanto estamos em fase beta. Não pedimos cartão nem activamos cobranças automáticas.
             </p>
 
             <div className="flex items-baseline gap-1.5 mt-6">
-              <span className="font-display font-extrabold text-5xl text-slate-900 tracking-tight">799 MT</span>
-              <span className="text-slate-500 text-sm">/ mês, após os 7 dias grátis</span>
+              <span className="font-display font-extrabold text-5xl text-slate-900 tracking-tight">0 MT</span>
+              <span className="text-slate-500 text-sm">/ mês durante a fase beta</span>
             </div>
 
             <ul className="space-y-3 mt-7">
@@ -59,13 +61,13 @@ export default function PricingSection() {
             </ul>
 
             <Link
-              to="/registar"
+              href="/registar"
               className="block text-center text-sm font-bold rounded-xl py-4 mt-8 bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 transition-all active:scale-[0.98]"
             >
               Criar minha loja grátis
             </Link>
             <p className="text-slate-400 text-xs text-center mt-3">
-              Cancele em qualquer momento durante o período gratuito, sem cobrança.
+              O plano previsto para depois da beta é de 799 MT/mês. Avisamos com antecedência antes de qualquer cobrança.
             </p>
           </div>
         </motion.div>

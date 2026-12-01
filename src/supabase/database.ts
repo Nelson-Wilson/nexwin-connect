@@ -2,8 +2,7 @@ import { supabase, isSupabaseConfigured } from './client';
 import { toRow, fromRows } from './caseMapping';
 import { TABLES, LEGACY_BUSINESS_ID } from './tables';
 import { Product, Testimonial, Promotion, Banner } from '../types';
-
-const IS_PROD = import.meta.env.PROD;
+import { IS_PROD } from '../config/env';
 
 // ─── Dev-only in-memory store ──────────────────────────────────────────────
 const memStore: Record<string, Map<string, any>> = {
@@ -143,14 +142,15 @@ if (!IS_PROD && !isSupabaseConfigured) {
 // (desde a unificação do schema) `products`/`categories`/`banners`/
 // `testimonials`/`promotions`/`settings` são tabelas partilhadas com a
 // plataforma SaaS, isoladas apenas por `business_id`.
-export const firestoreService = {
+export const legacyCatalogService = {
   async getProducts(): Promise<Product[]> {
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase
           .from(TABLES.PRODUCTS)
           .select('*')
-          .eq('business_id', LEGACY_BUSINESS_ID);
+          .eq('business_id', LEGACY_BUSINESS_ID)
+          .is('deleted_at', null);
         if (error) throw error;
         const items = fromRows<Product>(data);
         return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -195,7 +195,8 @@ export const firestoreService = {
         const { data, error } = await supabase
           .from(TABLES.PROMOTIONS)
           .select('*')
-          .eq('business_id', LEGACY_BUSINESS_ID);
+          .eq('business_id', LEGACY_BUSINESS_ID)
+          .is('deleted_at', null);
         if (error) throw error;
         return fromRows<Promotion>(data);
       } catch (err) {
@@ -238,7 +239,8 @@ export const firestoreService = {
         const { data, error } = await supabase
           .from(TABLES.BANNERS)
           .select('*')
-          .eq('business_id', LEGACY_BUSINESS_ID);
+          .eq('business_id', LEGACY_BUSINESS_ID)
+          .is('deleted_at', null);
         if (error) throw error;
         return fromRows<Banner>(data);
       } catch (err) {
@@ -281,7 +283,8 @@ export const firestoreService = {
         const { data, error } = await supabase
           .from(TABLES.TESTIMONIALS)
           .select('*')
-          .eq('business_id', LEGACY_BUSINESS_ID);
+          .eq('business_id', LEGACY_BUSINESS_ID)
+          .is('deleted_at', null);
         if (error) throw error;
         return fromRows<Testimonial>(data);
       } catch (err) {
@@ -326,6 +329,7 @@ export const firestoreService = {
           .from(TABLES.CATEGORIES)
           .select('name')
           .eq('business_id', LEGACY_BUSINESS_ID)
+          .is('deleted_at', null)
           .order('order', { ascending: true });
         if (error) throw error;
         if (data && data.length > 0) return data.map((row) => row.name as string);

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Shirt, Footprints, Milk } from 'lucide-react';
+import { ArrowRight, Shirt, Footprints, Milk } from 'lucide-react';
 import VanillaTilt from 'vanilla-tilt';
 
 interface CategoriesProps {
@@ -124,7 +124,7 @@ export default function Categories({ onCategorySelect }: CategoriesProps) {
                     </p>
                     <div className="pt-2 flex items-center gap-2 text-xs font-semibold text-white">
                       <span>Ver Catálogo</span>
-                      <i className="fa-solid fa-arrow-right text-[10px] transform group-hover:translate-x-2 transition-transform duration-300" />
+                      <ArrowRight size={12} className="transform group-hover:translate-x-2 transition-transform duration-300" />
                     </div>
                   </div>
                 </div>

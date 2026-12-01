@@ -20,6 +20,7 @@ export const businessService = {
       .from(TABLES.BUSINESSES)
       .select('id')
       .eq('slug', slug)
+      .is('deleted_at', null)
       .limit(1);
     if (error) throw error;
     if (!data || data.length === 0) return true;
@@ -48,32 +49,42 @@ export const businessService = {
    */
   async createDraftForOwner(ownerId: string, ownerName: string): Promise<Business> {
     assertConfigured();
-    const id = generateUUID();
-    const slug = await this.generateUniqueSlug(ownerName || 'minha-loja');
+    const safeName = ownerName || 'minha-loja';
+    const baseSlug = slugify(safeName) || 'loja';
+    let slug = await this.generateUniqueSlug(safeName);
     const now = new Date().toISOString();
-    const business: Business = {
-      id,
-      ownerId,
-      name: `Loja de ${ownerName}`.trim(),
-      slug,
-      businessType: 'outros',
-      theme: 'azul',
-      status: 'onboarding',
-      plan: 'free',
-      createdAt: now,
-      updatedAt: now,
-    };
-    const { error } = await supabase!.from(TABLES.BUSINESSES).insert(toRow(business));
-    if (error) {
+
+    // Uma loja em onboarding de outro utilizador não é visível pela RLS de
+    // leitura pública, por isso o slug pode parecer livre e o INSERT falhar
+    // com 23505. Nesse caso geramos um sufixo e tentamos novamente.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const business: Business = {
+        id: generateUUID(),
+        ownerId,
+        name: `Loja de ${safeName}`.trim(),
+        slug,
+        businessType: 'outros',
+        theme: 'azul',
+        status: 'onboarding',
+        plan: 'free',
+        createdAt: now,
+        updatedAt: now,
+      };
+      const { error } = await supabase!.from(TABLES.BUSINESSES).insert(toRow(business));
+      if (!error) return business;
+
       if (error.code === '23505') {
         // Outra chamada concorrente já criou a loja deste owner primeiro —
-        // vai buscá-la em vez de propagar o erro.
+        // devolve-a em vez de propagar o erro.
         const existing = await this.getByOwnerId(ownerId);
         if (existing) return existing;
+        slug = `${baseSlug}-${generateUUID().slice(0, 8)}`;
+        continue;
       }
       throw error;
     }
-    return business;
+
+    throw new Error('Não foi possível criar a loja. Tente novamente.');
   },
 
   async getById(businessId: string): Promise<Business | null> {
@@ -82,6 +93,7 @@ export const businessService = {
       .from(TABLES.BUSINESSES)
       .select('*')
       .eq('id', businessId)
+      .is('deleted_at', null)
       .maybeSingle();
     if (error) throw error;
     return fromRow<Business>(data);
@@ -93,6 +105,7 @@ export const businessService = {
       .from(TABLES.BUSINESSES)
       .select('*')
       .eq('slug', slug)
+      .is('deleted_at', null)
       .limit(1);
     if (error) throw error;
     if (!data || data.length === 0) return null;
@@ -105,6 +118,7 @@ export const businessService = {
       .from(TABLES.BUSINESSES)
       .select('*')
       .eq('owner_id', ownerId)
+      .is('deleted_at', null)
       .limit(1);
     if (error) throw error;
     if (!data || data.length === 0) return null;

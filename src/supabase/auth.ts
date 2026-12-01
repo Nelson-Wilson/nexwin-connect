@@ -1,99 +1,71 @@
 import { supabase, isSupabaseConfigured } from './client';
 
-// ─── Production: Supabase Auth only ────────────────────────────────────────
-// ─── Development fallback: localStorage simulation (DEV only) ─────────────
-const IS_PROD = import.meta.env.PROD;
-const FALLBACK_AUTH_KEY = 'malambe_admin_logged';
+/**
+ * Legacy catalogue admin auth — always Supabase Auth.
+ *
+ * There is no local/simulated login: the legacy `/catalogo` admin panel uses
+ * the same Supabase project as the multi-tenant platform. Without the
+ * `NEXT_PUBLIC_SUPABASE_*` variables, the catalogue can still render its
+ * in-memory development seed, but admin login stays disabled.
+ */
+function requireSupabase() {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error(
+      'Supabase não está configurado. Define NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY.'
+    );
+  }
+  return supabase;
+}
 
 export const loginUser = async (email: string, pass: string): Promise<boolean> => {
-  if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
-    if (error) {
-      console.error('Supabase authentication failed:', error);
-      const code = (error as any).code as string | undefined;
-      if (
-        code === 'invalid_credentials' ||
-        error.message?.toLowerCase().includes('invalid login credentials')
-      ) {
-        throw new Error('Email ou senha inválidos.');
-      }
-      if (code === 'over_request_rate_limit' || error.status === 429) {
-        throw new Error('Muitas tentativas. Tente novamente mais tarde.');
-      }
-      throw new Error('Erro de autenticação. Verifique sua conexão.');
+  const client = requireSupabase();
+  const { error } = await client.auth.signInWithPassword({ email, password: pass });
+
+  if (error) {
+    console.error('Supabase authentication failed:', error);
+    const code = (error as any).code as string | undefined;
+    if (
+      code === 'invalid_credentials' ||
+      error.message?.toLowerCase().includes('invalid login credentials')
+    ) {
+      throw new Error('Email ou senha inválidos.');
     }
-    return true;
+    if (code === 'over_request_rate_limit' || error.status === 429) {
+      throw new Error('Muitas tentativas. Tente novamente mais tarde.');
+    }
+    throw new Error('Erro de autenticação. Verifique a sua ligação.');
   }
 
-  if (IS_PROD) {
-    throw new Error('Sistema de autenticação não configurado. Contacte o administrador.');
-  }
-
-  // DEV fallback only
-  const isSuccess = email === 'admin@malambeemoda.com' && pass === 'admin123';
-  if (isSuccess) {
-    localStorage.setItem(FALLBACK_AUTH_KEY, 'true');
-    return true;
-  }
-  throw new Error('Credenciais inválidas.');
+  return true;
 };
 
 export const logoutUser = async (): Promise<void> => {
   if (isSupabaseConfigured && supabase) {
     await supabase.auth.signOut();
-    return;
-  }
-  if (!IS_PROD) {
-    localStorage.removeItem(FALLBACK_AUTH_KEY);
   }
 };
 
 export const subscribeToAuthChanges = (
   callback: (user: { email: string | null } | null) => void
 ) => {
-  if (isSupabaseConfigured && supabase) {
-    // Emite o estado inicial imediatamente (equivalente ao comportamento
-    // síncrono equivalente ao onAuthStateChanged do Firebase, para a sessão já persistida)
-    supabase.auth.getSession().then(({ data }) => {
-      const user = data.session?.user ?? null;
-      callback(user ? { email: user.email ?? null } : null);
-    });
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      const user = session?.user ?? null;
-      callback(user ? { email: user.email ?? null } : null);
-    });
-    return () => subscription.subscription.unsubscribe();
-  }
-
-  if (!IS_PROD) {
-    const isLogged = localStorage.getItem(FALLBACK_AUTH_KEY) === 'true';
-    callback(isLogged ? { email: 'admin@malambeemoda.com' } : null);
-  } else {
+  if (!isSupabaseConfigured || !supabase) {
     callback(null);
+    return () => {};
   }
-  return () => {};
-};
 
-export const isUserLoggedIn = (): boolean => {
-  if (!IS_PROD) {
-    return localStorage.getItem(FALLBACK_AUTH_KEY) === 'true';
-  }
-  return false;
-};
+  // Emite o estado inicial imediatamente, para a sessão já persistida não
+  // ficar à espera do primeiro evento do Supabase.
+  supabase.auth.getSession().then(({ data }) => {
+    const user = data.session?.user ?? null;
+    callback(user ? { email: user.email ?? null } : null);
+  });
 
-/**
- * Changes the fallback password used in development mode.
- * In production (Supabase configured), this is a no-op — passwords are
- * managed through the Supabase Dashboard (Authentication → Users).
- */
-export const changeAdminFallbackPassword = (newPass: string): void => {
-  if (IS_PROD || isSupabaseConfigured) {
-    console.warn('changeAdminFallbackPassword: no-op in production. Manage passwords via Supabase Dashboard.');
-    return;
-  }
-  // DEV only: store in sessionStorage (resets on tab close, safer than localStorage)
-  sessionStorage.setItem('malambe_dev_pass', newPass);
+  const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const user = session?.user ?? null;
+    callback(user ? { email: user.email ?? null } : null);
+  });
+
+  return () => subscription.subscription.unsubscribe();
 };
 
 export { isSupabaseConfigured };

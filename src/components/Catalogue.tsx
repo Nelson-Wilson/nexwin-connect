@@ -101,7 +101,7 @@ export default function Catalogue({
 
   const handleShare = (e: React.MouseEvent, product: Product) => {
     e.stopPropagation();
-    const shareUrl = `${window.location.origin}?prod=${product.id}`;
+    const shareUrl = `${window.location.origin}/catalogo?prod=${product.id}`;
     if (navigator.share) {
       navigator.share({
         title: product.name,

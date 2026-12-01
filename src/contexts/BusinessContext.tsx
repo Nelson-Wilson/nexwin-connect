@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { businessService } from '../services/businessService';
@@ -18,7 +20,8 @@ export const BusinessContext = createContext<BusinessContextValue | undefined>(u
  * Provides the business owned by the currently authenticated user.
  * Must be mounted below <AuthProvider> and only where a business is
  * expected (dashboard / onboarding routes) — not on the public storefront,
- * which uses `usePublicBusiness(slug)` instead since it has no logged-in owner.
+ * which is rendered on the server via `getPublicStore(slug)` and has no
+ * logged-in owner.
  */
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { platformUser } = useAuth();

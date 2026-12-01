@@ -1,6 +1,6 @@
 /**
  * Estatísticas reais e globais da plataforma, usadas apenas pela homepage
- * institucional (src/pages/marketing). Nada aqui é inventado: os números de
+ * institucional (src/views/marketing). Nada aqui é inventado: os números de
  * lojas e produtos vêm de um count() directo às tabelas, e as visualizações
  * vêm de um contador incrementado a cada visita (ver migração 0005).
  */
@@ -23,6 +23,18 @@ async function countRows(table: string): Promise<number> {
   return count ?? 0;
 }
 
+/** Conta apenas lojas publicadas — a homepage mostra "Lojas Activas". */
+async function countActiveBusinesses(): Promise<number> {
+  if (!isSupabaseConfigured || !supabase) return 0;
+  const { count, error } = await supabase!
+    .from(TABLES.BUSINESSES)
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
+    .is('deleted_at', null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export const platformStatsService = {
   /** Números reais para a secção de estatísticas da homepage. */
   async getStats(): Promise<PlatformStats> {
@@ -31,7 +43,7 @@ export const platformStatsService = {
     }
 
     const [businesses, products, statsRow] = await Promise.all([
-      countRows(TABLES.BUSINESSES),
+      countActiveBusinesses(),
       countRows(TABLES.PRODUCTS),
       supabase!.from(TABLES.SITE_STATS).select('page_views').eq('id', 1).maybeSingle(),
     ]);

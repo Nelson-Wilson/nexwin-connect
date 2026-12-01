@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { authService } from '../services/authService';

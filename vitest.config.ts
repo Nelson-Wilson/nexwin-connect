@@ -1,21 +1,20 @@
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(__dirname, './src'),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    // tests/ needs a live Firestore emulator — run separately via `npm run test:rules`,
-    // never as part of the default fast unit-test run.
-    exclude: ['**/node_modules/**', '**/dist/**', 'tests/**'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // tests/ needs a live backend — run separately, never in the fast unit run.
+    exclude: ['**/node_modules/**', '**/.next/**', '**/dist/**', 'tests/**'],
   },
 });

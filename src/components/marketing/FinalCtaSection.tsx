@@ -1,5 +1,7 @@
+'use client';
+
 import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 export default function FinalCtaSection() {
@@ -19,17 +21,17 @@ export default function FinalCtaSection() {
             <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-white tracking-tight leading-tight">
               Comece hoje mesmo sua loja online.
             </h2>
-            <p className="text-blue-100 text-base sm:text-lg mt-4">Experimente grátis durante 7 dias. Depois, apenas 799 MT por mês.</p>
+            <p className="text-blue-100 text-base sm:text-lg mt-4">Crie a sua loja gratuitamente durante a fase beta. Sem cartão, sem cobranças automáticas.</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-9">
               <Link
-                to="/registar"
+                href="/registar"
                 className="inline-flex items-center justify-center gap-2 w-full sm:w-auto text-sm font-bold text-blue-700 bg-white hover:bg-blue-50 px-8 py-4 rounded-xl shadow-lg transition-all active:scale-[0.98]"
               >
                 Criar minha loja grátis
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/login"
+                href="/login"
                 className="inline-flex items-center justify-center w-full sm:w-auto text-sm font-bold text-white border border-white/30 hover:bg-white/10 px-8 py-4 rounded-xl transition-all"
               >
                 Entrar

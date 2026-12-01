@@ -1,3 +1,5 @@
+'use client';
+
 import { useContext } from 'react';
 import { BusinessContext } from '../contexts/BusinessContext';
 

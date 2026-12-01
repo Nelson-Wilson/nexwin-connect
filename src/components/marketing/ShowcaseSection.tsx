@@ -1,8 +1,9 @@
 import { motion } from 'motion/react';
 import { ArrowUpRight, MessageCircle, TrendingUp, Package, Eye, ShoppingBag, Star } from 'lucide-react';
+import { PLATFORM_DOMAIN } from '@/config/platform';
 import SectionIntro from './SectionIntro';
 
-const DEMO_STORE_URL = 'https://nexwin-connect.vercel.app/loja/nextwin';
+const DEMO_STORE_URL = '/catalogo';
 
 const CHART = [22, 34, 28, 46, 40, 58, 52, 70, 62, 84];
 const ORDERS = [
@@ -43,7 +44,7 @@ export default function ShowcaseSection() {
             <span className="w-2.5 h-2.5 rounded-full bg-red-300" />
             <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-300" />
-            <span className="ml-3 text-[10px] text-slate-400 font-mono">nexwinconnect.com/painel</span>
+            <span className="ml-3 text-[10px] text-slate-400 font-mono">{PLATFORM_DOMAIN}/painel</span>
           </div>
 
           <div className="p-4 sm:p-6 bg-slate-50/70">
@@ -145,8 +146,6 @@ export default function ShowcaseSection() {
         {/* Real demo store */}
         <motion.a
           href={DEMO_STORE_URL}
-          target="_blank"
-          rel="noreferrer"
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
@@ -157,13 +156,13 @@ export default function ShowcaseSection() {
             NX
           </span>
           <div className="flex-1 text-center sm:text-left">
-            <h3 className="font-bold text-slate-900">Explore uma loja real</h3>
+            <h3 className="font-bold text-slate-900">Explore o catálogo de demonstração</h3>
             <p className="text-slate-500 text-sm mt-1">
               Veja o catálogo e o botão de encomenda pelo WhatsApp, exactamente como os seus clientes vão ver.
             </p>
             <p className="inline-flex items-center gap-1.5 text-emerald-600 text-xs font-semibold mt-2">
               <MessageCircle className="w-3.5 h-3.5" />
-              Encomendas via WhatsApp activas
+              Demonstração interactiva
             </p>
           </div>
           <span className="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-blue-600 flex items-center justify-center transition-colors shrink-0">

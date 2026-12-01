@@ -1,6 +1,6 @@
 /**
  * Product category belonging to a business (tenant).
- * Supabase table: `store_categories`, scoped by the `businessId` field.
+ * Supabase table: `categories`, scoped by the `businessId` field.
  */
 
 export interface StoreCategory {

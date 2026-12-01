@@ -7,12 +7,12 @@ const FAQS = [
   {
     question: 'É gratuito criar uma loja?',
     answer:
-      'A criação da loja é gratuita durante os primeiros 7 dias, para experimentar a plataforma sem qualquer custo. Depois deste período, a continuidade da loja custa 799 MT por mês.',
+      'Sim. Durante a fase beta, criar e manter a loja é totalmente gratuito — não pedimos cartão de crédito nem activamos cobranças automáticas.',
   },
   {
-    question: 'O que acontece depois dos 7 dias grátis?',
+    question: 'Vou pagar alguma coisa depois da beta?',
     answer:
-      'A sua loja continua online e a sua conta passa a ser cobrada em 799 MT por mês, para manter o catálogo, o painel administrativo e as encomendas por WhatsApp activos.',
+      'O plano previsto para depois da fase beta é de 799 MT por mês. Não há cobranças automáticas: avisamos com antecedência antes de activar qualquer pagamento, para decidir se quer continuar.',
   },
   {
     question: 'Preciso de instalar alguma coisa?',

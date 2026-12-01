@@ -6,9 +6,10 @@ import {
   Search, ArrowUp, ArrowDown, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Product, Promotion, Testimonial, Banner } from '../types';
-import { firestoreService } from '../supabase/database';
+import { legacyCatalogService } from '../supabase/database';
 import { uploadProductImage } from '../supabase/storage';
-import { changeAdminFallbackPassword } from '../supabase/auth';
+import { isSupabaseConfigured } from '../supabase/client';
+import { generateUUID } from '../utils/uuid';
 
 interface AdminPanelProps {
   products: Product[];
@@ -51,13 +52,7 @@ export default function AdminPanel({
   const [uploadProgress, setUploadProgress] = useState<{ [fileName: string]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [configSuccess, setConfigSuccess] = useState('');
-  const [configError, setConfigError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
-
-  // Security password fields
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
 
   // Subcategories recommendations
   const subcategorySuggestions = {
@@ -125,7 +120,7 @@ export default function AdminPanel({
 
   const handleAddNewProduct = () => {
     setEditingProduct({
-      id: 'prod_' + Date.now(),
+      id: generateUUID(),
       name: '',
       category: 'vestuario',
       subcategory: 'Conjuntos',
@@ -149,7 +144,7 @@ export default function AdminPanel({
     } as Product;
 
     try {
-      await firestoreService.saveProduct(finalProduct);
+      await legacyCatalogService.saveProduct(finalProduct);
       setEditingProduct(null);
       onDataUpdate();
     } catch (err) {
@@ -160,7 +155,7 @@ export default function AdminPanel({
   const handleDeleteProduct = async (id: string) => {
     if (confirm('Tem a certeza que deseja excluir este produto?')) {
       try {
-        await firestoreService.deleteProduct(id);
+        await legacyCatalogService.deleteProduct(id);
         onDataUpdate();
       } catch (err) {
         console.error(err);
@@ -174,7 +169,7 @@ export default function AdminPanel({
       status: prod.status === 'disponivel' ? 'esgotado' as const : 'disponivel' as const
     };
     try {
-      await firestoreService.saveProduct(updated);
+      await legacyCatalogService.saveProduct(updated);
       onDataUpdate();
     } catch (err) {
       console.error(err);
@@ -277,7 +272,7 @@ export default function AdminPanel({
   // HANDLERS FOR PROMOTIONS
   const handleAddNewPromo = () => {
     setEditingPromo({
-      id: 'promo_' + Date.now(),
+      id: generateUUID(),
       title: '',
       discount: '',
       description: '',
@@ -289,7 +284,7 @@ export default function AdminPanel({
     e.preventDefault();
     if (!editingPromo || !editingPromo.title || !editingPromo.discount) return;
     try {
-      await firestoreService.savePromotion(editingPromo as Promotion);
+      await legacyCatalogService.savePromotion(editingPromo as Promotion);
       setEditingPromo(null);
       onDataUpdate();
     } catch (err) {
@@ -300,7 +295,7 @@ export default function AdminPanel({
   const handleDeletePromo = async (id: string) => {
     if (confirm('Excluir esta promoção?')) {
       try {
-        await firestoreService.deletePromotion(id);
+        await legacyCatalogService.deletePromotion(id);
         onDataUpdate();
       } catch (err) {
         console.error(err);
@@ -311,7 +306,7 @@ export default function AdminPanel({
   // HANDLERS FOR TESTIMONIALS
   const handleAddNewTestimonial = () => {
     setEditingTestimonial({
-      id: 'test_' + Date.now(),
+      id: generateUUID(),
       name: '',
       role: 'Cliente',
       comment: '',
@@ -324,7 +319,7 @@ export default function AdminPanel({
     e.preventDefault();
     if (!editingTestimonial || !editingTestimonial.name || !editingTestimonial.comment) return;
     try {
-      await firestoreService.saveTestimonial(editingTestimonial as Testimonial);
+      await legacyCatalogService.saveTestimonial(editingTestimonial as Testimonial);
       setEditingTestimonial(null);
       onDataUpdate();
     } catch (err) {
@@ -335,7 +330,7 @@ export default function AdminPanel({
   const handleDeleteTestimonial = async (id: string) => {
     if (confirm('Excluir este depoimento?')) {
       try {
-        await firestoreService.deleteTestimonial(id);
+        await legacyCatalogService.deleteTestimonial(id);
         onDataUpdate();
       } catch (err) {
         console.error(err);
@@ -346,7 +341,7 @@ export default function AdminPanel({
   // HANDLERS FOR BANNERS
   const handleAddNewBanner = () => {
     setEditingBanner({
-      id: 'banner_' + Date.now(),
+      id: generateUUID(),
       title: '',
       subtitle: '',
       image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200',
@@ -358,7 +353,7 @@ export default function AdminPanel({
     e.preventDefault();
     if (!editingBanner || !editingBanner.title || !editingBanner.image) return;
     try {
-      await firestoreService.saveBanner(editingBanner as Banner);
+      await legacyCatalogService.saveBanner(editingBanner as Banner);
       setEditingBanner(null);
       onDataUpdate();
     } catch (err) {
@@ -369,7 +364,7 @@ export default function AdminPanel({
   const handleDeleteBanner = async (id: string) => {
     if (confirm('Excluir este banner rotativo?')) {
       try {
-        await firestoreService.deleteBanner(id);
+        await legacyCatalogService.deleteBanner(id);
         onDataUpdate();
       } catch (err) {
         console.error(err);
@@ -380,29 +375,17 @@ export default function AdminPanel({
   const handleToggleBannerActive = async (banner: Banner) => {
     const updated = { ...banner, active: !banner.active };
     try {
-      await firestoreService.saveBanner(updated);
+      await legacyCatalogService.saveBanner(updated);
       onDataUpdate();
     } catch (err) {
       console.error(err);
     }
   };
 
-  // PASSWORD CONFIG
-  const handlePasswordChange = (e: React.FormEvent) => {
-    e.preventDefault();
-    setConfigSuccess('');
-    setConfigError('');
-
-    if (newPassword.length < 4) {
-      setConfigError('A nova palavra-passe deve conter pelo menos 4 caracteres!');
-      return;
-    }
-
-    changeAdminFallbackPassword(newPassword);
-    setConfigSuccess('Palavra-passe de simulação alterada com sucesso!');
-    setOldPassword('');
-    setNewPassword('');
-  };
+  const supabaseBadgeClass = isSupabaseConfigured
+    ? 'bg-emerald-900/40 text-emerald-400 border-emerald-800/40'
+    : 'bg-amber-900/40 text-amber-400 border-amber-800/40';
+  const supabaseBadgeLabel = isSupabaseConfigured ? 'Configurado' : 'Não configurado';
 
   return (
     <section className="min-h-screen bg-slate-950 text-white pt-24 pb-16">
@@ -1263,43 +1246,21 @@ export default function AdminPanel({
         {/* TAB 5: SECURITY / CONFIGURATIONS */}
         {activeTab === 'configuracoes' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <form onSubmit={handlePasswordChange} className="bg-[#0F172A] border border-white/5 rounded-3xl p-6 sm:p-8 space-y-4">
+            <div className="bg-[#0F172A] border border-white/5 rounded-3xl p-6 sm:p-8 space-y-4">
               <h3 className="font-bold text-sm uppercase tracking-wider text-slate-300 flex items-center gap-1.5 border-b border-slate-900 pb-3">
                 <KeyRound size={16} className="text-blue-500" />
-                Segurança (Modo de Simulação)
+                Autenticação
               </h3>
-              
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Nova Palavra-passe</label>
-                <input
-                  type="password"
-                  required
-                  placeholder="Mínimo 4 caracteres"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-              </div>
-
-              {configError && (
-                <p className="text-xs font-medium text-red-400 bg-red-950/30 border border-red-900/30 rounded-xl py-2 px-3">
-                  ⚠️ {configError}
-                </p>
-              )}
-
-              {configSuccess && (
-                <p className="text-xs font-medium text-emerald-400 bg-emerald-950/30 border border-emerald-900/30 rounded-xl py-2 px-3">
-                  ✓ {configSuccess}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-all cursor-pointer"
-              >
-                Alterar Palavra-passe
-              </button>
-            </form>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                A autenticação do catálogo é gerida pelo Supabase Auth. Para
+                alterar a palavra-passe, abre o Supabase Dashboard →
+                Authentication → Users.
+              </p>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Não existem credenciais locais nem modo de simulação neste
+                ambiente.
+              </p>
+            </div>
 
             <div className="bg-[#0F172A] border border-white/5 rounded-3xl p-6 sm:p-8 space-y-4 flex flex-col justify-between">
               <div>
@@ -1308,23 +1269,22 @@ export default function AdminPanel({
                   Status de Sincronização
                 </h3>
                 <div className="space-y-3 pt-3">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400">Supabase Database:</span>
-                    <span className="font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-900/40 text-emerald-400 border border-emerald-800/40">Conectado (Live)</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400">Supabase Auth:</span>
-                    <span className="font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-900/40 text-emerald-400 border border-emerald-800/40">Operando (Live)</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400">Supabase Storage:</span>
-                    <span className="font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-900/40 text-emerald-400 border border-emerald-800/40">Operando (Live)</span>
-                  </div>
+                  {['Database', 'Auth', 'Storage'].map((service) => (
+                    <div key={service} className="flex justify-between items-center text-xs">
+                      <span className="text-slate-400">Supabase {service}:</span>
+                      <span className={`font-semibold px-2.5 py-0.5 rounded-lg border ${supabaseBadgeClass}`}>
+                        {supabaseBadgeLabel}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-blue-950/20 border border-blue-900/30 text-[11px] text-slate-300 leading-relaxed font-light">
-                <b>Nota:</b> No caso de não possuir as variáveis de ambiente do Supabase carregadas, o sistema comutará de forma automática e transparente para o simulador seguro Offline para assegurar que nenhuma funcionalidade do painel seja interrompida.
+                <b>Nota:</b> Em produção, o catálogo usa as mesmas credenciais
+                Supabase da plataforma. Sem `NEXT_PUBLIC_SUPABASE_URL` e
+                `NEXT_PUBLIC_SUPABASE_ANON_KEY`, o catálogo corre apenas com
+                dados em memória em desenvolvimento e o login fica indisponível.
               </div>
             </div>
           </div>

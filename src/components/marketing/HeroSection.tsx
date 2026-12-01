@@ -1,5 +1,8 @@
+'use client';
+
 import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
+import { PLATFORM_DOMAIN } from '@/config/platform';
 import {
   ArrowRight,
   PlayCircle,
@@ -94,7 +97,7 @@ export default function HeroSection() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-9">
               <Link
-                to="/registar"
+                href="/registar"
                 className="inline-flex items-center justify-center gap-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 px-7 py-4 rounded-xl shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98]"
               >
                 Criar minha loja
@@ -110,7 +113,7 @@ export default function HeroSection() {
             </div>
 
             <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-8">
-              {['7 dias grátis', 'Sem cartão de crédito', 'Pronto em 5 minutos'].map((item) => (
+              {['Grátis na fase beta', 'Sem cartão de crédito', 'Pronto em minutos'].map((item) => (
                 <li key={item} className="flex items-center gap-2 text-slate-500 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   {item}
@@ -132,7 +135,7 @@ export default function HeroSection() {
                 <span className="w-2.5 h-2.5 rounded-full bg-red-300" />
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-300" />
-                <span className="ml-3 text-[10px] text-slate-400 font-mono truncate">nexwinconnect.com/painel</span>
+                <span className="ml-3 text-[10px] text-slate-400 font-mono truncate">{PLATFORM_DOMAIN}/painel</span>
               </div>
               <div className="flex">
                 <div className="hidden sm:flex flex-col gap-1 w-32 p-3 border-r border-slate-100 bg-white">

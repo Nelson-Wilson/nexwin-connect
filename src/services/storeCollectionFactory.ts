@@ -1,7 +1,7 @@
 /**
  * Generic CRUD factory for the businessId-scoped tables
- * (store_products, store_categories, store_banners, store_testimonials,
- * store_promotions). Keeps the 5 entity services thin and consistent.
+ * (products, categories, banners, testimonials, promotions).
+ * Keeps the entity services thin and consistent.
  */
 import { supabase, isSupabaseConfigured } from '../supabase/client';
 import { toRow, fromRows, camelToSnake } from '../supabase/caseMapping';
@@ -22,7 +22,11 @@ export function createStoreCollectionService<T extends WithId>(tableName: string
   return {
     async listByBusiness(businessId: string, orderByField?: keyof T & string): Promise<T[]> {
       assertConfigured();
-      let query = supabase!.from(tableName).select('*').eq('business_id', businessId);
+      let query = supabase!
+        .from(tableName)
+        .select('*')
+        .eq('business_id', businessId)
+        .is('deleted_at', null);
       if (orderByField) {
         query = query.order(camelToSnake(orderByField));
       }
@@ -45,7 +49,11 @@ export function createStoreCollectionService<T extends WithId>(tableName: string
 
     async remove(id: string): Promise<void> {
       assertConfigured();
-      const { error } = await supabase!.from(tableName).delete().eq('id', id);
+      // Soft delete keeps history and matches the schema convention.
+      const { error } = await supabase!
+        .from(tableName)
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id);
       if (error) throw error;
     },
 

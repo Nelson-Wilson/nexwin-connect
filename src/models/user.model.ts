@@ -1,6 +1,6 @@
 /**
  * Platform user profile document.
- * Supabase table: `platform_users` (row id === Supabase Auth user id).
+ * Supabase table: `users` (row id === Supabase Auth user id).
  *
  * This is distinct from Supabase Auth's own user record — it stores the
  * app-specific profile (which business the person owns/works for, role, etc).

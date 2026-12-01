@@ -1,6 +1,6 @@
 /**
  * Product belonging to a business (tenant).
- * Supabase table: `store_products`, scoped by the `businessId` field.
+ * Supabase table: `products`, scoped by the `businessId` field.
  *
  * NOTE: this is the multi-tenant sibling of the legacy `Product` type in
  * `src/types.ts` used by the original single-tenant catalogue. The legacy
@@ -17,7 +17,7 @@ export interface StoreProduct {
   category: string; // free-form: references StoreCategory.name for this business
   subcategory?: string;
   price: number;
-  originalPrice?: number;
+  originalPrice?: number | null;
   description: string;
   status: ProductStatus;
   images: string[];

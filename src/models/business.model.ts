@@ -43,17 +43,17 @@ export interface Business {
   slug: string; // used in /loja/{slug}
   ownerId: string; // Supabase Auth user id of the owner
   businessType: BusinessType;
-  logo?: string;
-  banner?: string;
-  description?: string;
+  logo?: string | null;
+  banner?: string | null;
+  description?: string | null;
   theme: ThemeColor;
-  primaryColor?: string; // optional override of THEME_COLORS[theme]
-  secondaryColor?: string;
-  whatsapp?: string;
-  instagram?: string;
-  facebook?: string;
-  email?: string;
-  address?: string;
+  primaryColor?: string | null; // optional override of THEME_COLORS[theme]
+  secondaryColor?: string | null;
+  whatsapp?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  email?: string | null;
+  address?: string | null;
   status: BusinessStatus;
   plan: BusinessPlan;
   createdAt: string;
